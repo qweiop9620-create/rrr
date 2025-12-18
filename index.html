@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>귀여운 일러스트 틀린그림찾기</title>
+    <style>
+        body {
+            margin: 0; padding: 0; font-family: 'Apple SD Gothic Neo', sans-serif;
+            background-color: #fffae6; color: #333;
+            display: flex; flex-direction: column; align-items: center;
+            touch-action: manipulation;
+        }
+
+        #game-header { padding: 20px; text-align: center; }
+        h2 { color: #ff6b6b; margin-bottom: 5px; }
+
+        .image-container {
+            position: relative; width: 92%; max-width: 450px;
+            border: 5px solid #ffcc00; border-radius: 20px;
+            overflow: hidden; background-color: #fff;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .image-wrapper { position: relative; width: 100%; line-height: 0; }
+        .image-wrapper img { width: 100%; display: block; pointer-events: none; }
+
+        .divider { height: 6px; background-color: #ffcc00; width: 100%; }
+
+        #diff-layer { position: relative; cursor: pointer; }
+
+        .circle {
+            position: absolute; border: 5px solid #4cd137; border-radius: 50%;
+            pointer-events: none; transform: translate(-50%, -50%);
+            animation: bounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+        }
+
+        @keyframes bounce {
+            from { transform: translate(-50%, -50%) scale(0); }
+            to { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .ui-panel { margin-top: 25px; display: flex; gap: 15px; padding-bottom: 40px; }
+
+        button {
+            padding: 15px 30px; font-size: 18px; font-weight: bold;
+            border: none; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 4px 0 #d35400; transition: all 0.1s;
+        }
+
+        #hint-btn { background-color: #f1c40f; color: #fff; box-shadow: 0 4px 0 #f39c12; }
+        #reset-btn { background-color: #ff7675; color: #fff; box-shadow: 0 4px 0 #d63031; }
+        button:active { transform: translateY(4px); box-shadow: none; }
+    </style>
+</head>
+<body>
+
+    <div id="game-header">
+        <h2>🎨 귀여운 그림 찾기</h2>
+        <p>어디가 다를까? <b><span id="found-count">0</span> / 5</b></p>
+    </div>
+
+    <div class="image-container">
+        <div class="image-wrapper">
+            <img src="https://api.dicebear.com/7.x/shapes/svg?seed=game1" alt="원본">
+        </div>
+        
+        <div class="divider"></div>
+
+        <div class="image-wrapper" id="diff-layer">
+            <img src="https://api.dicebear.com/7.x/shapes/svg?seed=game1" style="filter: hue-rotate(40deg) brightness(1.1);" alt="틀린그림">
+        </div>
+    </div>
+
+    <div class="ui-panel">
+        <button id="hint-btn">💡 힌트 보기</button>
+        <button id="reset-btn" onclick="location.reload()">🔄 다시하기</button>
+    </div>
+
+    <script>
+        // 난이도를 낮춘 5개의 정답 좌표
+        const answers = [
+            { x: 25, y: 25, found: false },
+            { x: 75, y: 25, found: false },
+            { x: 50, y: 50, found: false },
+            { x: 25, y: 75, found: false },
+            { x: 75, y: 75, found: false }
+        ];
+
+        let foundCount = 0;
+        const diffLayer = document.getElementById('diff-layer');
+        const foundText = document.getElementById('found-count');
+        const hintBtn = document.getElementById('hint-btn');
+
+        diffLayer.addEventListener('click', function(e) {
+            const rect = diffLayer.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            checkAnswer(x, y);
+        });
+
+        function checkAnswer(x, y) {
+            answers.forEach((ans) => {
+                if (!ans.found) {
+                    const dist = Math.sqrt(Math.pow(x - ans.x, 2) + Math.pow(y - ans.y, 2));
+                    // 판정 범위를 12로 대폭 늘려 쉽게 잡히도록 수정
+                    if (dist < 12) { 
+                        ans.found = true;
+                        drawCircle(ans.x, ans.y);
+                        foundCount++;
+                        foundText.innerText = foundCount;
+                        if (foundCount === answers.length) {
+                            setTimeout(() => alert("✨ 참 잘했어요! 정말 똑똑하시네요!"), 200);
+                        }
+                    }
+                }
+            });
+        }
+
+        function drawCircle(x, y) {
+            const circle = document.createElement('div');
+            circle.className = 'circle';
+            circle.style.left = x + '%';
+            circle.style.top = y + '%';
+            circle.style.width = '60px'; // 동그라미도 더 크게!
+            circle.style.height = '60px';
+            diffLayer.appendChild(circle);
+        }
+
+        hintBtn.addEventListener('click', () => {
+            const unfound = answers.filter(a => !a.found);
+            if (unfound.length > 0) {
+                checkAnswer(unfound[0].x, unfound[0].y);
+            }
+        });
+    </script>
+</body>
+</html>
